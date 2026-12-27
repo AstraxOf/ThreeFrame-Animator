@@ -71,6 +71,10 @@
 
 Desde una terminal también puedes usar `npm install` y luego `npm start`.
 
+### 🔄 Actualizaciones automáticas
+
+Cada vez que abres el editor, se descarga lo último publicado en este repositorio. Sin internet, abre con la versión que ya tienes. Si es un `git clone` con cambios tuyos o en otra rama, no se toca nada.
+
 ## 🎞️ Tu primer video
 
 1. Crea un proyecto nuevo o abre una carpeta con tus escenas.

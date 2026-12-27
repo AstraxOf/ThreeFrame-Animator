@@ -71,6 +71,10 @@
 
 From a terminal you can also use `npm install` and then `npm start`.
 
+### 🔄 Automatic updates
+
+Every time you open the editor, it downloads the latest version of this repository. Without internet it opens with the version you have. A `git clone` with local changes or on another branch is left untouched.
+
 ## 🎞️ Your first video
 
 1. Create a new project or open a folder with your scenes.

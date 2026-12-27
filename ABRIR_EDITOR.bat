@@ -1,6 +1,10 @@
 @echo off
 title ThreeFrame Animator
 cd /d "%~dp0"
+rem Get the latest version from GitHub, then start this file again, as it may have changed
+if "%~1"=="--updated" goto updated
+where node >nul 2>nul && (node actualizar.js & "%~f0" --updated)
+:updated
 set "ELECTRON=node_modules\electron\dist\electron.exe"
 set "FFMPEG=node_modules\ffmpeg-static\ffmpeg.exe"
 
