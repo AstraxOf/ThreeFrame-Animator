@@ -1,7 +1,7 @@
 // ---------- Manual transitions: drag a card onto a cut, drag its marker to set the duration ----------
 (() => {
-  Object.assign(L.en, { transTab: 'Transitions', transHint: 'Drag one onto the video.', transTip: 'Drag to lengthen, double-click to remove', transPick: 'Use transitions on a video clip (in 3D scenes, on a camera strip)' });
-  Object.assign(L.es, { transTab: 'Transiciones', transHint: 'Arrastra una sobre el video.', transTip: 'Arrastra para alargar, doble clic para quitar', transPick: 'Las transiciones van en un clip de video (en escenas 3D, en una tira de cámara)' });
+  Object.assign(L.en, { transTab: 'Transitions', transHint: 'Drag one onto the video.', transTip: 'Drag to lengthen', transOff: 'Remove transition', transPick: 'Use transitions on a video clip (in 3D scenes, on a camera strip)' });
+  Object.assign(L.es, { transTab: 'Transiciones', transHint: 'Arrastra una sobre el video.', transTip: 'Arrastra para alargar', transOff: 'Quitar transición', transPick: 'Las transiciones van en un clip de video (en escenas 3D, en una tira de cámara)' });
   const MIME = 'application/x-tf-transition';
 
   const style = document.createElement('style');
@@ -26,6 +26,9 @@ nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav span{font-size:10.5px}
 .tmark:hover,.tmark.live{background:linear-gradient(90deg,#25d9d0cc,#25d9d066)}
 .tmark span{position:absolute;left:5px;bottom:4px;display:none;padding:0 4px;border-radius:3px;background:#000c;color:#fff;font-size:10px;line-height:14px;white-space:nowrap;pointer-events:none}
 .tmark:hover span,.tmark.live span{display:block}
+.tmark button{position:absolute;top:50%;width:15px;height:15px;margin-top:-7.5px;padding:0;border-radius:50%;background:#101216e6;border:1px solid #ffffff59;color:#fff;cursor:pointer}
+.tmark button:hover{background:#e5484d;border-color:#fff}
+.tmark button svg{width:7px;height:7px;stroke-width:1.8}
 .clip i.l{z-index:2}
 #transitions small{grid-column:1/-1}#transitions:not([hidden])~[data-i18n="hint"]{display:none}`;
   document.head.append(style);
@@ -57,7 +60,14 @@ nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav span{font-size:10.5px}
     m.className = 'tmark' + (resizing === c.id ? ' live' : ''); m.title = tr(c.transition) + ' — ' + tr('transTip');
     m.style.width = Math.max(18, tdur(c) * px) + 'px';
     time.textContent = tdur(c).toFixed(1) + ' s';
-    m.append(time);
+    const off = document.createElement('button');
+    off.title = tr('transOff'); off.setAttribute('aria-label', tr('transOff'));
+    off.innerHTML = '<svg viewBox="0 0 8 8"><path d="M1 1l6 6M7 1L1 7"/></svg>';
+    // just past the bar, so it never covers the handle; kept inside short clips
+    off.style.left = Math.max(0, Math.min(Math.max(18, tdur(c) * px) + 3, c.dur * px - 22)) + 'px';
+    off.onpointerdown = off.ondblclick = e => e.stopPropagation();
+    off.onclick = e => { e.stopPropagation(); apply(c, 'none'); };
+    m.append(time, off);
     m.ondblclick = e => { e.stopPropagation(); apply(c, 'none'); };
     m.onpointerdown = ev => {
       ev.stopPropagation();
