@@ -45,7 +45,8 @@
 - Formats 9:16, 16:9, 1:1, 4:5 and 4:3.
 - Per part settings: visibility, position, rotation, size and speed.
 - Scene picture settings: zoom, position, opacity, brightness, contrast, saturation and fades.
-- Cameras, transitions, text and subtitles (`.srt` / `.vtt`).
+- Cameras, text and subtitles (`.srt` / `.vtt`).
+- Manual transitions: drag one onto a cut and drag its marker on the clip to set the duration.
 - Free CC0 assets from [Poly Haven](https://polyhaven.com) and 3D models from [Sketchfab](https://sketchfab.com) (needs your own token).
 - Export at 720p or 1080p, 30 or 60 fps, using NVIDIA, Intel, AMD or the processor.
 - Interface in English and Spanish.

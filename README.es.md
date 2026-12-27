@@ -45,7 +45,8 @@
 - Formatos 9:16, 16:9, 1:1, 4:5 y 4:3.
 - Ajustes por parte: visibilidad, posición, giro, tamaño y velocidad.
 - Ajustes de imagen de la escena: zoom, posición, opacidad, brillo, contraste, saturación y fundidos.
-- Cámaras, transiciones, texto y subtítulos (`.srt` / `.vtt`).
+- Cámaras, texto y subtítulos (`.srt` / `.vtt`).
+- Transiciones manuales: arrastra una sobre un corte y mueve su marca en el clip para cambiar la duración.
 - Recursos CC0 gratuitos de [Poly Haven](https://polyhaven.com) y modelos 3D de [Sketchfab](https://sketchfab.com) (necesita tu propio token).
 - Exportación a 720p o 1080p, 30 o 60 fps, con NVIDIA, Intel, AMD o el procesador.
 - Interfaz en inglés y español.
