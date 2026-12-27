@@ -1,0 +1,10 @@
+ThreeFrame Animator
+===================
+Abrir: doble clic en ABRIR_EDITOR.bat (la primera vez instala y necesita internet; requiere Node.js).
+Las escenas cargan Three.js desde internet, así que se necesita conexion tambien al usarlo.
+
+1. Elegir carpeta -> la carpeta de tus escenas.
+2. Arrastra escenas y audio a la linea de tiempo.
+3. C cuchilla, V seleccionar, S dividir en el cabezal, Supr eliminar, Ctrl+Z deshacer, Espacio reproducir.
+4. Arrastra los bordes de un clip para recortarlo. Zoom: control deslizante o Ctrl+rueda.
+5. Exportar video (derecha) -> MP4.

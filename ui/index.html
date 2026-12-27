@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>ThreeFrame Animator</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--panel:#17171b;--raise:#222228;--line:#2b2b32;--text:#ececf0;--mute:#8d8d99;--acc:#25d9d0;--video:#155e63;--audio:#233f78}
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:12px "Segoe UI Variable Text","Segoe UI",sans-serif;overflow:hidden;user-select:none}
+button,select,input[type=text],textarea{font:inherit;color:inherit;background:var(--raise);border:1px solid transparent;border-radius:6px;padding:5px 9px;min-width:0}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}button:hover{background:#2e2e36}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{height:46px;flex:none;display:flex;align-items:center;gap:10px;padding:0 12px;background:var(--panel);border-bottom:1px solid var(--bg)}
+header b{font-size:14px}#folder{flex:1;text-align:center;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#export{background:var(--acc);color:#042423;font-weight:700;padding:7px 20px}
+#top{flex:1;min-height:0;display:grid;grid-template-columns:250px minmax(0,1fr) 290px;gap:4px;padding:4px}
+#top>*{background:var(--panel);border-radius:8px;min-height:0;min-width:0}
+aside{overflow:hidden auto;padding:12px}
+h2{font-size:13px;font-weight:600;margin:4px 0 10px}small{color:var(--mute);line-height:1.45;display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.item{cursor:grab;min-width:0}.item canvas,.item .wave{display:block;width:100%;height:96px;object-fit:cover;background:#000;border-radius:6px;border:1px solid var(--line)}
+.item:hover canvas,.item:hover .wave{border-color:var(--acc)}
+.item span{display:block;margin-top:4px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item.a{grid-column:1/-1}.item .wave{height:40px;background:var(--audio)}
+#view{display:flex;flex-direction:column;align-items:center}
+#stage{flex:1;min-height:0;width:100%;padding:10px;display:flex;justify-content:center}
+#screen{height:100%;width:100%;min-width:0;object-fit:contain}
+#transport{width:100%;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:6px 12px;border-top:1px solid var(--line)}
+#time{font-variant-numeric:tabular-nums;color:var(--acc)}
+#play{width:34px;height:34px;border-radius:50%;padding:0}#play .pause,#play.on .go{display:none}#play.on .pause{display:block}
+.form{display:grid;gap:8px;padding-bottom:14px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+label{display:grid;grid-template-columns:78px minmax(0,1fr) 34px;align-items:center;gap:8px;color:var(--mute)}
+label select,label input[type=text],label textarea{grid-column:2/-1;width:100%;font:inherit;color:var(--text);background:var(--raise)}
+label output{text-align:right;color:var(--text);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:14px}input[type=checkbox]{accent-color:var(--acc);justify-self:start}
+textarea{resize:vertical;border:0}progress{width:100%;accent-color:var(--acc)}#msg{color:var(--text);margin:4px 0;overflow-wrap:anywhere}
+#grip{height:5px;flex:none;cursor:ns-resize}#grip:hover{background:var(--acc)}
+#bar{flex:none;display:flex;align-items:center;gap:2px;padding:5px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
+#bar button{background:none;padding:5px 8px}#bar button:hover{background:var(--raise)}#bar button.on{color:var(--acc);background:var(--raise)}
+#bar hr{width:1px;height:18px;border:0;background:var(--line);margin:0 6px}#zoom{width:150px}
+#timeline{flex:none;display:grid;grid-template-columns:172px minmax(0,1fr);background:var(--panel)}
+#heads{padding-top:26px;border-right:1px solid var(--line)}#heads div{height:62px;margin-top:6px;display:flex;align-items:center;gap:8px;padding-left:14px;color:var(--mute)}
+#heads div+div{height:52px}
+#timeline{height:276px;grid-template-rows:minmax(0,1fr)}#heads,#tl{min-height:0}#tl{height:100%;overflow:auto}
+#inner{position:relative;min-width:100%;height:100%;min-height:154px}
+#ruler{position:sticky;top:0;z-index:3;height:26px;background:var(--panel);border-bottom:1px solid var(--line)}
+#ruler span{position:absolute;top:6px;height:20px;border-left:1px solid #4a4a55;padding-left:4px;color:var(--mute);font-size:10px;font-variant-numeric:tabular-nums}
+.track{position:relative;height:62px;margin-top:6px;background:#1c1c21}#a{height:52px}
+.clip{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--video) repeat-x left bottom/auto 44px;border:2px solid transparent;overflow:hidden;cursor:grab;white-space:nowrap}
+.clip b{position:absolute;left:10px;right:6px;top:0;font-weight:400;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis}
+#a .clip{background:var(--audio)}.clip.sel{border-color:#fff}
+.clip canvas{position:absolute;left:0;bottom:0;width:100%;height:32px;pointer-events:none}
+.clip i{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}.clip i.l{left:0}.clip i.r{right:0}.clip.sel i{background:#fff}
+.cutting .clip,.cutting .clip i{cursor:crosshair}
+#head{position:absolute;top:0;bottom:0;width:1px;background:#fff;z-index:4;pointer-events:none}
+#head::before{content:"";position:sticky;display:block;top:0;margin-left:-5px;width:11px;height:13px;background:#fff;border-radius:2px 2px 6px 6px}
+#frames{position:fixed;left:-3000px;top:0;width:540px;height:960px;overflow:hidden;pointer-events:none}#frames iframe{position:absolute;left:0;top:0;width:540px;height:960px;border:0}
+[hidden]{display:none!important}
+#heads{overflow:hidden;padding-top:26px}#heads #headList{display:block;height:auto;margin:0;padding:0}
+#heads #headList div{height:52px;margin-top:6px;padding-left:10px;display:flex;gap:6px}#heads #headList div:first-child{height:62px}
+#headList button{margin:6px;font-size:11px}#headList .x{margin:0;padding:0 6px;background:none}
+#inner{height:auto;min-height:100%;padding-bottom:6px}#a .track{height:52px}
+#lang{margin-right:2px}.item.a{position:relative}.tag{position:absolute;left:6px;top:6px;background:var(--acc);color:#042423;font-weight:700;font-size:10px;border-radius:3px;padding:1px 5px}
+#heads #headList div.row{height:52px!important;margin-top:6px;padding:0 4px 0 10px;gap:2px}#heads .row span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#heads .row button{margin:0;padding:1px 4px;background:none;font-size:12px}#heads #headList div.gap{height:18px!important;margin:0;padding:0}
+.track,#a .track{height:52px}.drop{height:16px;margin-top:2px;border:1px dashed var(--line);color:var(--mute);font-size:9px;line-height:14px;padding-left:8px}
+.drop.over,.track.over{border:1px dashed var(--acc);background:#123b3c}.clip.off{opacity:.35}#screen{cursor:move}.item.a,.item{position:relative}
+#library{display:flex;flex-direction:column;padding:0;overflow:hidden}
+nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}nav button{flex-direction:column;gap:3px;background:none;border-radius:0;color:var(--mute);padding:8px 2px}nav button.on{color:var(--acc);box-shadow:inset 0 -2px var(--acc)}
+#import{margin:10px 12px;border:1px dashed #4a4a55;padding:9px;flex:none}#import:hover{border-color:var(--acc);color:var(--acc)}
+.pane{flex:1;overflow:hidden auto;padding:0 12px 12px}.grid{margin-bottom:10px}.grid:empty{display:none}
+.item .wave{width:100%;height:52px;object-fit:fill}
+.drop{height:6px;margin:0;border:1px dashed transparent;font-size:0}
+#heads #headList div.gap{height:6px!important}body.dragging #heads #headList div.gap{height:18px!important}
+body.dragging .drop{height:18px;border-color:#4a4a55}body.dragging .drop.over{border-color:var(--acc)}
+.clip{box-shadow:inset 0 0 0 1px #ffffff1f}.clip:hover{filter:brightness(1.15)}
+#insp{display:grid;gap:9px}#insp h3{font-size:12px;font-weight:600;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}#insp h3:first-child{border:0;padding:0;margin:0}
+dialog{margin:auto;width:380px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:20px}dialog::backdrop{background:#000b}
+dialog h2{font-size:16px;margin-bottom:16px}dialog #xmsg{margin:6px 0 14px;overflow-wrap:anywhere}.actions{display:flex;justify-content:flex-end;gap:8px}
+button.primary{background:var(--acc);color:#042423;font-weight:700;padding:7px 18px}
+#toast{position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:9;background:var(--raise);border:1px solid var(--line);border-radius:8px;padding:6px 14px;max-width:70vw}#toast:has(#msg:empty){display:none}#msg{margin:0}
+#scrub{width:calc(100% - 24px);margin:0 12px 2px}#mcpbtn.on{color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+#mcpdlg{width:560px;max-height:88vh;overflow:auto}#mcpdlg h3{font-size:12px;margin:14px 0 6px}#mcpdlg textarea{width:100%;margin-bottom:4px;font:11px Consolas,monospace;user-select:text}#mcpdlg>button{margin:6px 0}#mcptools{padding-left:16px;color:var(--mute);line-height:1.6}#mcplog{color:var(--mute);white-space:pre-wrap}
+body.theater #top>aside,body.theater #grip{display:none}#view:fullscreen #theater{display:none}body.theater #top{grid-template-columns:minmax(0,1fr)}body.theater #timeline{height:110px!important}
+#view:fullscreen{background:#000;border-radius:0;padding-bottom:8px}
+footer{flex:none;text-align:center;padding:4px;font-size:11px;color:var(--mute);background:var(--panel);border-top:1px solid var(--line)}footer b{color:var(--text);font-weight:600}
+#mcpdlg{width:600px;padding:0 20px 20px}
+.mhead{display:flex;justify-content:space-between;align-items:center;padding:16px 0 12px}.mhead h2{margin:0}
+.mstatus{display:flex;align-items:center;gap:12px;background:var(--raise);border-radius:10px;padding:12px 14px}.mstatus div{flex:1}.mstatus button{margin:0}
+#mcpdot{width:10px;height:10px;border-radius:50%;background:#62626c}#mcpdot.live{background:var(--acc);box-shadow:0 0 0 4px #25d9d033}
+.mtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:10px}.mtabs button{background:none;border-radius:0;color:var(--mute);padding:7px 12px}.mtabs button.on{color:var(--acc);box-shadow:inset 0 -2px var(--acc)}
+.mcode{position:relative;margin:8px 0 6px;background:var(--bg);border:1px solid var(--line);border-radius:8px}.mcode pre{padding:14px 90px 14px 14px;min-height:96px;font:11px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.mcode button{position:absolute;top:8px;right:8px}
+#mcpdlg details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}#mcpdlg summary{cursor:pointer;font-weight:600}#mcpdlg summary em{font-style:normal;color:var(--mute);font-weight:400}
+#mcptools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#mcptools span{background:var(--raise);border-radius:5px;padding:3px 8px;font:11px Consolas,monospace;cursor:help}#mcplog{margin-top:8px}
+.skbox{display:grid;gap:8px;background:var(--raise);border-radius:10px;padding:12px 14px}
+.skstatus{display:flex;align-items:center;gap:10px}#skdot{width:10px;height:10px;border-radius:50%;background:#62626c;flex:none}#skdot.live{background:var(--acc);box-shadow:0 0 0 4px #25d9d033}
+.skrow{display:flex;gap:6px}#skkey{flex:1;min-width:0;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;user-select:text}
+.skrow button{background:var(--panel)}.skrow button.primary{background:var(--acc)}
+.clip.txt{background:#5b3a8c}input[type=color]{grid-column:2/-1;width:100%;height:26px;padding:0;background:none;border:0;cursor:pointer}
+/* small screens: the view buttons get their own row instead of being squeezed */
+#view{container-type:inline-size}
+#transport button,#transport select{white-space:nowrap}
+#transport>span:last-child{flex-wrap:wrap;justify-content:flex-end}
+@container (max-width:900px){#transport{grid-template-columns:1fr auto 1fr;row-gap:6px}#transport>span:last-child{grid-column:1/-1;justify-self:center!important;justify-content:center}}
+</style></head><body>
+<svg hidden>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/><circle cx="12" cy="12" r="7"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4M5 15v4h14v-4"/></symbol>
+<symbol id="i-start" viewBox="0 0 24 24"><path d="M6 5v14M19 5l-9 7 9 7z"/></symbol>
+<symbol id="i-sel" viewBox="0 0 24 24"><path d="m6 3 13 9-6 1-3 6z"/></symbol>
+<symbol id="i-cut" viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8 20 18M8.5 16 20 6"/></symbol>
+<symbol id="i-split" viewBox="0 0 24 24"><path d="M12 3v18M8 6H4v12h4M16 6h4v12h-4"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+<symbol id="i-text" viewBox="0 0 24 24"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM7 5v14M17 5v14"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+</svg>
+<header><div class="brand"><b>ThreeFrame <span>Animator</span></b></div><button id="pnew" title="Ctrl+N" data-i18n="new"></button><button id="popen" title="Ctrl+O" data-i18n="open"></button><button id="psave" title="Ctrl+S" data-i18n="saveP"></button><button id="psaveas" title="Ctrl+Shift+S" data-i18n="saveAsP"></button><span id="folder"></span><button id="mcpbtn" data-i18n="mcp"></button><button id="setbtn" title="Ajustes / Settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button><select id="lang" aria-label="Language"><option value="en">English</option><option value="es">Español</option></select>
+<button id="pick"><svg><use href="#i-folder"/></svg><span data-i18n="pick"></span></button><button id="export"><svg><use href="#i-up"/></svg><span data-i18n="export"></span></button></header>
+<div id="top">
+  <aside id="library">
+    <nav><button class="on" data-tab="scenes"><svg><use href="#i-film"/></svg><span data-i18n="scenes"></span></button><button data-tab="media"><svg><use href="#i-folder"/></svg><span data-i18n="tabMedia"></span></button><button data-tab="audios"><svg><use href="#i-note"/></svg><span>Audio</span></button></nav>
+    <button id="import" data-i18n="import"></button>
+    <div class="pane"><div id="scenes" class="grid"></div><div id="media" class="grid" hidden></div><div id="audios" class="grid" hidden></div><small data-i18n="hint"></small></div>
+  </aside>
+  <main id="view">
+    <div id="stage"><canvas id="screen" width="1080" height="1920"></canvas></div>
+    <input id="scrub" type="range" min="0" step="0.01" value="0" aria-label="Seek">
+    <div id="transport"><span id="time">00:00:00</span>
+      <span style="display:flex;gap:8px;align-items:center"><button id="toStart" title="Ir al inicio"><svg><use href="#i-start"/></svg></button>
+      <button id="play" title="Reproducir o pausar (Espacio)"><svg class="go" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg><svg class="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button></span><span style="justify-self:end;display:flex;gap:6px"><button id="theater" data-i18n="theater"></button><button id="full" data-i18n="full"></button></span></div>
+  </main>
+  <aside><h2 data-i18n="clip"></h2><div id="insp"></div></aside>
+</div>
+<dialog id="dlg">
+  <h2 data-i18n="export"></h2>
+  <div class="form">
+    <label><span data-i18n="size"></span><select id="size"><option value="1080">1080 × 1920</option><option value="720">720 × 1280</option></select></label>
+    <label>FPS<select id="fps"><option>30</option><option>60</option></select></label>
+    <label><span data-i18n="encoder"></span><select id="enc"></select></label>
+    <small id="gpu"></small>
+  </div>
+  <progress id="prog" max="1" value="0" hidden></progress><small id="xmsg"></small>
+  <div class="actions"><button id="cancel" hidden data-i18n="cancel"></button><button id="close" data-i18n="close"></button><button id="go" class="primary" data-i18n="start"></button></div>
+</dialog>
+<dialog id="mcpdlg">
+  <div class="mhead"><h2 data-i18n="mcp"></h2><button id="mcpclose" data-i18n="close"></button></div>
+  <div class="mstatus"><i id="mcpdot"></i><div><b id="mcpstate"></b><small data-i18n="mcpNote"></small></div><button id="mcptoggle" class="primary"></button></div>
+  <div class="form" style="margin-top:12px"><label style="grid-template-columns:150px minmax(0,1fr)"><span data-i18n="sky"></span><select id="hdri"><option value="2k" data-i18n="sky2k"></option><option value="4k" data-i18n="sky4k"></option></select></label></div>
+  <h3>Sketchfab</h3>
+  <div class="skbox">
+    <div class="skstatus"><i id="skdot"></i><b id="skstate" role="status"></b></div>
+    <div class="skrow"><input id="skkey" type="password" autocomplete="off" spellcheck="false" aria-label="Sketchfab API token"><button id="skshow" type="button"></button><button id="sksave" class="primary" data-i18n="skSave"></button><button id="skremove" data-i18n="skRemove" hidden></button></div>
+    <small data-i18n="skHelp"></small>
+  </div>
+  <h3 data-i18n="connect"></h3>
+  <div class="mtabs"><button data-client="codeStdio" class="on">Claude Code</button><button data-client="desktop">Claude Desktop</button><button data-client="entry">servers.json</button><button data-client="code">HTTP</button></div>
+  <small id="mcphint"></small>
+  <div class="mcode"><pre id="mcpsnippet"></pre><button id="mcpcopy" data-i18n="copy"></button></div>
+  <small data-i18n="hidden"></small>
+  <small style="margin-top:10px">Powered by <b>Poly Haven</b> (polyhaven.com) · CC0 assets</small>
+  <small data-i18n="skCredit"></small>
+  <details><summary><span data-i18n="tools"></span> <em id="mcpcount"></em></summary><div id="mcptools"></div></details>
+  <details><summary data-i18n="activity"></summary><pre id="mcplog"></pre></details>
+</dialog>
+<div id="toast"><small id="msg"></small></div>
+<div id="grip"></div>
+<div id="bar">
+  <button id="sel" class="on" title="Seleccionar (V)"><svg><use href="#i-sel"/></svg><span data-i18n="sel"></span></button>
+  <button id="cut" title="Cuchilla (C)"><svg><use href="#i-cut"/></svg><span data-i18n="cut"></span></button><hr>
+  <button id="split" title="Dividir en el cabezal (S)"><svg><use href="#i-split"/></svg><span data-i18n="split"></span></button>
+  <button id="del" title="Eliminar (Supr)"><svg><use href="#i-del"/></svg><span data-i18n="del"></span></button>
+  <button id="undo" title="Deshacer (Ctrl+Z)"><svg><use href="#i-undo"/></svg><span data-i18n="undo"></span></button><hr>
+  <button id="addtext" title="Texto (T)"><svg><use href="#i-text"/></svg><span data-i18n="addText"></span></button>
+  
+</div>
+<div id="timeline">
+  <div id="heads"><div id="headList"></div></div>
+  <div id="tl"><div id="inner"><div id="ruler"></div><div id="v"></div><div id="a"></div><div id="head"></div></div></div>
+</div>
+<footer><b>ThreeFrame Animator</b> - <span>Github: @AstraxOf</span></footer>
+<div id="frames"></div>
+<script src="app.js"></script>
+<script src="project.js"></script>
+<script src="extra.js"></script>
+<script src="parts.js"></script>
+<script src="start.js"></script><script src="draft.js"></script><script src="subtitles.js"></script><script src="pro.js"></script>
+<script src="cursors.js"></script>
+</body></html>

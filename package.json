@@ -1,0 +1,10 @@
+{
+  "name": "threeframe-animator",
+  "productName": "ThreeFrame Animator",
+  "version": "1.0.0",
+  "license": "(MIT OR Apache-2.0)",
+  "main": "main.js",
+  "scripts": { "start": "electron ." },
+  "dependencies": { "ffmpeg-static": "^5.2.0" },
+  "devDependencies": { "electron": "^39.0.0" }
+}
