@@ -40,14 +40,6 @@
 | 🤖 **Conector MCP** | Opcional. Permite que tu IA cree escenas y edite la línea de tiempo. |
 | 📦 **Exportación** | Dibuja cuadro a cuadro y codifica a MP4 con FFmpeg. |
 
-```mermaid
-flowchart LR
-    A["🤖 Tu IA"] <-->|"MCP, local"| B["✂️ ThreeFrame Animator"]
-    C["🎬 Escenas Three.js"] --> B
-    D["🎵 Audio · Imágenes · Video"] --> B
-    B --> E["📦 MP4"]
-```
-
 ## ✨ Funciones
 
 - Formatos 9:16, 16:9, 1:1, 4:5 y 4:3.

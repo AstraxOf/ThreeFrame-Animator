@@ -40,14 +40,6 @@
 | 🤖 **MCP connector** | Optional. Lets your AI create scenes and edit the timeline. |
 | 📦 **Export** | Renders frame by frame and encodes to MP4 with FFmpeg. |
 
-```mermaid
-flowchart LR
-    A["🤖 Your AI"] <-->|"MCP, local"| B["✂️ ThreeFrame Animator"]
-    C["🎬 Three.js scenes"] --> B
-    D["🎵 Audio · Images · Video"] --> B
-    B --> E["📦 MP4"]
-```
-
 ## ✨ Features
 
 - Formats 9:16, 16:9, 1:1, 4:5 and 4:3.
