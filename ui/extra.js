@@ -41,7 +41,7 @@ function layer(c, at, alpha, dx, dy, scale, tf) {
   if (c.kind === 'text') return drawText(c, at, alpha, dx, dy, scale);
   const W = screen.width, H = screen.height, local = at - c.start, s = scenes[c.file];
   let el, sw, sh;
-  if (s) { s.time = (tf ? tf.t : c.in + local * c.speed) * 1000; s.win.__tf?.(tf || null); s.win.__seek(s.time); el = s.canvas; sw = el.width; sh = el.height; }
+  if (s) { s.time = (tf ? tf.t : c.in + local * c.speed) * 1000; s.win.__tf?.(tf || null); s.win.__quality?.(playing ? 1.5 : 2); s.win.__seek(s.time); el = s.canvas; sw = el.width; sh = el.height; }
   else if (media[c.file].kind === 'image') { el = media[c.file].el; sw = el.naturalWidth; sh = el.naturalHeight; }
   else {
     el = player(c); const want = wanted(c, at);

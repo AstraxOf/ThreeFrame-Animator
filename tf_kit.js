@@ -68,6 +68,9 @@ export async function createStage({ fov = 50 } = {}) {
     fragmentShader: 'uniform sampler2D tDiffuse; uniform float saturation; uniform float contrast; uniform float warmth; uniform float vignette; varying vec2 u; void main(){ vec4 c = texture2D(tDiffuse, u); vec3 k = mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, saturation); k = (k - .5) * contrast + .5; k += vec3(warmth, 0., -warmth); k *= 1. - vignette * smoothstep(.35, .8, distance(u, vec2(.5))); gl_FragColor = vec4(k, c.a); }'
   }));
   registerCamera(camera);
+  // The editor lowers the resolution while playing
+  let quality = ratio;
+  window.__quality = r => { if (r !== quality) { quality = r; renderer.setPixelRatio(r); composer.setPixelRatio(r); } };
 
   // Sky dome whose horizon is exactly the fog colour. Add it to the group of the sky part.
   const skyDome = () => new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({

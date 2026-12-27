@@ -8,6 +8,9 @@ const ffmpeg = require('ffmpeg-static');
 // Prefer the dedicated GPU on dual-GPU laptops
 app.commandLine.appendSwitch('force_high_performance_gpu');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');
+// seguir trabajando aunque la ventana este tapada o sin foco (Windows la frena y el editor parece colgado)
+for (const s of ['disable-renderer-backgrounding', 'disable-background-timer-throttling', 'disable-backgrounding-occluded-windows']) app.commandLine.appendSwitch(s);
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 let win;

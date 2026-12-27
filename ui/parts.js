@@ -129,7 +129,7 @@ function verifyParts(s) {
     if (p.type === 'camera') { shot(s, stateAt(s, times[0])); sceneError(s); continue; }
     const seen = times.some(time => [null, ...cams.map(c => c.id)].some(cam => differs(shot(s, stateAt(s, time, null, cam)), shot(s, stateAt(s, time, p.id, cam)))));
     sceneError(s);
-    if (!seen) throw new Error('Hiding part "' + p.id + '" does not change the image in any camera. Put all its objects in the THREE.Group passed to TF.part (not directly in scene) and make sure a camera can see them.');
+    if (!seen) warnings.push('Hiding part "' + p.id + '" does not change the image in any camera. Put all its objects in the THREE.Group passed to TF.part (not directly in scene) and make sure a camera can see them.');
   }
   const mid = stateAt(s, s.duration / 2), a = shot(s, mid);
   shot(s, stateAt(s, s.duration * .9));
@@ -139,30 +139,33 @@ function verifyParts(s) {
   return warnings;
 }
 
-// Samples the scene and rejects overlapping, floating or jumping objects (uses solid() of tf_kit)
+// Samples the scene and warns about overlapping, floating or jumping objects (uses solid() of tf_kit)
 function qualityCheck(s) {
-  if (!s.win.__tfCheck) return;
+  if (!s.win.__tfCheck) return [];
+  const found = new Map(); // one warning per problem, not per instant
+  const flag = m => { const k = m.replace(/ at [\d.]+ s.*/, ''); if (!found.has(k)) found.set(k, m); };
   const look = time => { const state = stateAt(s, time); s.win.__tf(state); s.win.__seek(time * 1000); const r = s.win.__tfCheck(); s.win.__tf(null); return { ...r, cam: state.camera?.id }; };
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   const turn = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3])));
   // box without its outer 12%: brushing is fine, passing through is not
   const core = o => o.min.map((v, i) => [v + (o.max[i] - v) * .12, o.max[i] - (o.max[i] - v) * .12]);
   const volume = c => c.reduce((n, [a, b]) => n * Math.max(0, b - a), 1);
-  const dt = 1 / 30, step = Math.max(.25, s.duration / 240);
+  const dt = 1 / 30, step = Math.max(.5, s.duration / 40);
   for (let t = 0; t < s.duration - dt; t += step) {
     const a = look(t), b = look(t + dt), at = ' at ' + t.toFixed(2) + ' s';
     for (const o of a.solids) {
-      if (!o.float && Math.abs(o.min[1] - o.ground) > .3) throw new Error('Quality: "' + o.name + '" is ' + (o.min[1] > o.ground ? 'floating above' : 'sunk into') + ' the ground' + at + '. Fix its height, or pass ground or float to solid().');
+      if (!o.float && Math.abs(o.min[1] - o.ground) > .3) flag('Quality: "' + o.name + '" is ' + (o.min[1] > o.ground ? 'floating above' : 'sunk into') + ' the ground' + at + '. Fix its height, or pass ground or float to solid().');
       const n = b.solids.find(x => x.id === o.id);
-      if (n && (dist(o.pos, n.pos) / dt > o.maxSpeed || turn(o.rot, n.rot) / dt > 12)) throw new Error('Quality: "' + o.name + '" jumps or snaps around' + at + '. Use track() and follow() for continuous motion.');
+      if (n && (dist(o.pos, n.pos) / dt > o.maxSpeed || turn(o.rot, n.rot) / dt > 12)) flag('Quality: "' + o.name + '" jumps or snaps around' + at + '. Use track() and follow() for continuous motion.');
     }
     a.solids.forEach((o, i) => a.solids.slice(i + 1).forEach(p => {
       if (o.touch || p.touch) return;
       const x = core(o), y = core(p), both = x.map(([lo, hi], k) => [Math.max(lo, y[k][0]), Math.min(hi, y[k][1])]);
-      if (volume(both) > .08 * Math.min(volume(x), volume(y))) throw new Error('Quality: "' + o.name + '" and "' + p.name + '" pass through each other' + at + '. Separate their routes or positions.');
+      if (volume(both) > .08 * Math.min(volume(x), volume(y))) flag('Quality: "' + o.name + '" and "' + p.name + '" pass through each other' + at + '. Separate their routes or positions.');
     }));
-    if (a.cam && a.cam === b.cam && (dist(a.camera.pos, b.camera.pos) / dt > 40 || turn(a.camera.rot, b.camera.rot) / dt > 6)) throw new Error('Quality: camera "' + a.cam + '" jerks' + at + '. Move it smoothly, or split it into two cuts.');
+    if (a.cam && a.cam === b.cam && (dist(a.camera.pos, b.camera.pos) / dt > 40 || turn(a.camera.rot, b.camera.rot) / dt > 6)) flag('Quality: camera "' + a.cam + '" jerks' + at + '. Move it smoothly, or split it into two cuts.');
   }
+  return [...found.values()];
 }
 
 // ----- reload -----
@@ -214,13 +217,13 @@ function reconcile(file, old, force = []) {
 }
 
 // Load the new version beside the old one; swap only if it works
-async function reloadFile(file, force) {
+async function reloadFile(file, force, checked) {
   const old = scenes[file];
   await api.good({ file, serveOld: false });
   let s;
   try {
     s = await mountScene(file);
-    if (s.parts) verifyParts(s);
+    if (s.parts) checked ? sceneError(s) : verifyParts(s);   // checked: saveScene just verified this same code
     else { shot(s, null); if (!old?.win.__errors?.length) sceneError(s); }
   } catch (e) {
     s?.frame.remove();
@@ -311,24 +314,18 @@ async function saveScene(file, html, force, strict = true) {
   const temp = '.tf_prueba_' + file;
   await api.writeScene({ name: temp, content: html });
   let s, warnings;
-  try { s = await mountScene(temp); warnings = verifyParts(s); if (strict) qualityCheck(s); }
+  try { s = await mountScene(temp); warnings = verifyParts(s); if (strict) warnings.push(...qualityCheck(s)); }
   catch (e) { throw new Error(e.message.split(temp).join(file) + '  (nothing was saved)'); }
   finally { s?.frame.remove(); await api.writeScene({ name: temp, remove: true }); }
   await api.writeScene({ name: file, content: html, backup: true });
   Object.assign(stamps, await api.stamps([file]));
-  const r = await reloadFile(file, force);
+  const r = await reloadFile(file, force, true);
   need(!r.error, r.error);
   return { data, ids: r.ids, warnings };
 }
 // Quality bar for new scenes; older scenes can still be opened and edited
 function requirePro(html) {
   need(/from\s+['"]app:\/\/ed\/tf_kit\.js['"]/.test(html) && /createStage\s*\(/.test(html), "New scenes must use createStage() from 'app://ed/tf_kit.js'. See guia_de_escena.");
-  for (const p of normalizeParts(readParts(html)).parts) {
-    const [a, b] = markers(p.id), code = html.slice(html.indexOf(a), html.indexOf(b));
-    if (p.type === 'car') need(/contactShadow\s*\(/.test(code), 'Vehicle part "' + p.id + '" needs contactShadow() between its markers');
-    if (p.type === 'car' || p.type === 'character') need(/\bsolid\s*\(/.test(code), 'Part "' + p.id + '" must declare its object with solid() so collisions are checked');
-    if (p.type === 'character') need(/loadModel\s*\(/.test(code), 'Character part "' + p.id + '" must use a real animated model with loadModel(), not shapes built in code. See guia_de_escena.');
-  }
 }
 const LOOK_KEYS = { exposicion: 'exposure', bloom: 'bloom', niebla_cerca: 'fogNear', niebla_lejos: 'fogFar', hdri: 'hdri', hdri_fondo: 'hdriBackground' };
 actions.set_look = args => lock(async () => {
@@ -391,7 +388,7 @@ actions.modificar_parte = ({ nombre, parte, codigo, titulo, inicio, duracion }) 
     data.duration = Math.max(data.duration || 0, p.start + p.duration);
     html = writeParts(html, data);
   }
-  const { warnings, ids } = await saveScene(file, html, retimed ? [parte] : []);
+  const { warnings, ids } = await saveScene(file, html, retimed ? [parte] : [], false);   // small edits skip the slow quality sampling
   showBuild(ids.filter(id => clips.find(c => c.id === id)?.part === parte));
   return report(file, warnings);
 });

@@ -47,6 +47,13 @@
   const size = (el, clip) => el.style.width = Math.max(40, clip.dur * px - 3) + 'px';
   const label = (text, color) => { const c = add('ghost', color); c.innerHTML = ghost(color).innerHTML; c.lastChild.textContent = text; return c; };
   const wait = ms => new Promise(r => setTimeout(r, ms));
+// una animacion nunca puede detener al editor: si no hay cuadros en pantalla, se da por terminada
+const nativeAnimate = Element.prototype.animate;
+Element.prototype.animate = function (frames, options) {
+  const a = nativeAnimate.call(this, frames, options);
+  if (options?.iterations !== Infinity) setTimeout(() => { if (a.playState === 'running') { try { a.finish(); } catch {} } }, (typeof options === 'number' ? options : options?.duration || 0) + 500);
+  return a;
+};
   const ring = (x, y, color) => add('ring', color).animate([{ transform: move(x, y) + ' scale(.4)', opacity: 1 }, { transform: move(x, y) + ' scale(1.8)', opacity: 0 }], 450);
   const center = r => [r.left + r.width / 2, r.top + r.height / 2];
 
@@ -510,7 +517,7 @@
       document.body.append(box);
       const began = performance.now();
       for (let k = 0; k < 1;) {
-        await new Promise(requestAnimationFrame);
+        await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 100); });
         k = Math.min(1, (performance.now() - began) / 1600);
         const e = k * k * (3 - 2 * k), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e;
         const l = Math.min(x0, x), r = Math.max(x0, x), top = Math.min(y0, y), bottom = Math.max(y0, y);
@@ -598,7 +605,7 @@
         el.getAnimations().forEach(a => a.cancel());
         const ruler = rect('#ruler'), began = performance.now(), ms = Math.min(1100, c.dur * 280) * SLOW;
         for (let k = 0; k < 1 && alive();) {
-          await new Promise(requestAnimationFrame);
+          await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 100); });
           k = Math.min(1, (performance.now() - began) / ms);
           seek(c.start + k * (c.dur - .01));
           const head = $('#head').getBoundingClientRect();
@@ -634,7 +641,7 @@
       cur.el.getAnimations().forEach(a => a.cancel());
       const began = performance.now(), ms = Math.max(600, 900 * speed) * 1.5;
       for (let k = 0; k < 1;) {
-        await new Promise(requestAnimationFrame);
+        await new Promise(r => { requestAnimationFrame(r); setTimeout(r, 100); });
         if (gen !== tour || exporting) break el_;
         k = Math.min(1, (performance.now() - began) / ms);
         const v = old + (to - old) * k;
