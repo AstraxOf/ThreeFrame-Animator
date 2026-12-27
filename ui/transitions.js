@@ -1,7 +1,7 @@
 // ---------- Manual transitions: drag a card onto a cut, drag its marker to set the duration ----------
 (() => {
-  Object.assign(L.en, { transTab: 'Transitions', transHint: 'Drag one onto a cut, or double-click to use it on the selected clip. Drag the marker on the clip to set the duration; × removes it.', transPick: 'Use transitions on a video clip (in 3D scenes, on a camera strip)' });
-  Object.assign(L.es, { transTab: 'Transiciones', transHint: 'Arrastra una sobre un corte, o haz doble clic para usarla en el clip seleccionado. Arrastra la marca del clip para cambiar la duración; × la quita.', transPick: 'Las transiciones van en un clip de video (en escenas 3D, en una tira de cámara)' });
+  Object.assign(L.en, { transTab: 'Transitions', transHint: 'Drag one onto the video.', transTip: 'Drag to lengthen, double-click to remove', transPick: 'Use transitions on a video clip (in 3D scenes, on a camera strip)' });
+  Object.assign(L.es, { transTab: 'Transiciones', transHint: 'Arrastra una sobre el video.', transTip: 'Arrastra para alargar, doble clic para quitar', transPick: 'Las transiciones van en un clip de video (en escenas 3D, en una tira de cámara)' });
   const MIME = 'application/x-tf-transition';
 
   const style = document.createElement('style');
@@ -21,8 +21,13 @@ nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav span{font-size:10.5px}
 @keyframes t-wipe{from{transform:none;clip-path:inset(0 100% 0 0)}to{transform:none;clip-path:inset(0)}}
 @keyframes t-zoom{from{transform:scale(1.6);opacity:0}to{transform:none;opacity:1}}
 .clip.tover{border-color:var(--acc);filter:brightness(1.4)}
-.tmark{position:absolute;left:7px;bottom:2px;height:17px;display:flex;justify-content:flex-end;border-radius:4px;background:linear-gradient(90deg,#25d9d055,#25d9d0cc);cursor:ew-resize;z-index:1}
-.tmark button{width:16px;height:17px;padding:0;background:none;color:#042423;font-weight:700}`;
+.tmark{position:absolute;left:0;top:15px;bottom:0;background:linear-gradient(90deg,#25d9d0a6,#25d9d033);cursor:ew-resize;z-index:1}
+.tmark::after{content:"";position:absolute;right:2px;top:5px;bottom:5px;width:5px;border-radius:3px;background:#fff;box-shadow:0 0 4px #000a}
+.tmark:hover,.tmark.live{background:linear-gradient(90deg,#25d9d0cc,#25d9d066)}
+.tmark span{position:absolute;left:5px;bottom:4px;display:none;padding:0 4px;border-radius:3px;background:#000c;color:#fff;font-size:10px;line-height:14px;white-space:nowrap;pointer-events:none}
+.tmark:hover span,.tmark.live span{display:block}
+.clip i.l{z-index:2}
+#transitions small{grid-column:1/-1}#transitions:not([hidden])~[data-i18n="hint"]{display:none}`;
   document.head.append(style);
 
   function apply(c, type) {
@@ -41,33 +46,34 @@ nav{grid-template-columns:repeat(4,minmax(0,1fr))}nav span{font-size:10.5px}
     e.ondblclick = () => apply(sel, type);
     return e;
   }));
+  $('#transitions').append(Object.assign(document.createElement('small'), { textContent: tr('transHint') }));
+  $('#transitions small').dataset.i18n = 'transHint';
   // a transition card must not open the "new track" strips: the clips would move under the pointer
   addEventListener('dragenter', e => { if (e.dataTransfer.types.includes(MIME)) document.body.classList.remove('dragging'); });
 
+  let resizing = null;   // id of the clip whose transition is being lengthened
   function marker(node, c) {
-    const m = document.createElement('div'), off = document.createElement('button');
-    m.className = 'tmark'; m.title = tr(c.transition) + '  ' + tdur(c).toFixed(1) + ' s';
+    const m = document.createElement('div'), time = document.createElement('span');
+    m.className = 'tmark' + (resizing === c.id ? ' live' : ''); m.title = tr(c.transition) + ' — ' + tr('transTip');
     m.style.width = Math.max(18, tdur(c) * px) + 'px';
-    off.textContent = '×'; off.title = tr('none');
-    off.onpointerdown = e => e.stopPropagation();
-    off.onclick = () => apply(c, 'none');
-    m.append(off);
+    time.textContent = tdur(c).toFixed(1) + ' s';
+    m.append(time);
+    m.ondblclick = e => { e.stopPropagation(); apply(c, 'none'); };
     m.onpointerdown = ev => {
       ev.stopPropagation();
-      if (exporting) return;
+      if (exporting || ev.button) return;
       pause();
-      const from = c.transDur ?? .6, x = ev.clientX;
+      const from = tdur(c), x = ev.clientX;
       let moved = false;
       drag(e => {
         if (!moved && Math.abs(e.clientX - x) < 3) return;
-        if (!moved) { remember(); moved = true; }
+        if (!moved) { remember(); moved = true; resizing = c.id; }
         c.transDur = Math.round(Math.max(.1, Math.min(2, c.dur, from + (e.clientX - x) / px)) * 10) / 10;
         timeline(); draw();
-      }, () => { if (moved) changed(); });
+      }, () => { resizing = null; if (moved) changed(); });
     };
     node.append(m);
   }
-
   function decorate(node) {
     const c = clips.find(c => c.id === node.dataset.id);
     if (!c || c.track !== 'v') return;
