@@ -86,6 +86,17 @@ module.exports = ({ ipcMain }) => {
       if (!/^#[0-9a-f]{6}$/i.test(color)) throw new Error('color must look like #1b2233');
       const info = await api('/info/' + id), files = await api('/files/' + id), type = TYPES[info.type];
       const dir = path.join(folder, 'polyhaven', id);
+      if (type === 'textures' && compose) {
+        const src = {};
+        for (const [key, names] of Object.entries({ color: ['Diffuse', 'diffuse', 'col1'], normal: ['nor_gl'], roughness: ['Rough', 'rough'], ao: ['AO', 'ao'] })) {
+          const url = names.map(n => files[n]?.[resolution]?.jpg?.url).find(Boolean);
+          if (!url) continue;
+          await save(url, dir, `${id}_${key}_${resolution}.jpg`);
+          src[key] = `polyhaven/${id}/${id}_${key}_${resolution}.jpg`;
+        }
+        if (!src.color) throw new Error('This texture has no colour image at that resolution');
+        return { kind: 'asset', src, credit: 'Poly Haven (CC0)' };
+      }
       if (type === 'textures') {
         const map = files.Diffuse || files.diffuse || files.col1;
         if (!map?.[resolution]?.jpg) throw new Error('This texture has no colour image at that resolution');

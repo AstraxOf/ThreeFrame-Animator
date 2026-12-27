@@ -49,6 +49,24 @@ Orden de partes[] = orden de las pistas, de abajo hacia arriba. Cada cámara es 
 - Canvas al tamaño de la ventana (innerWidth/innerHeight); el formato habitual es vertical 9:16, encuadra para eso.
 - Texto opcional: un elemento .badge (título) y .subtitle-text (subtítulo) en el HTML; el editor los dibuja encima.
 
+## Calidad: tú decides qué técnica usar en cada escena
+Meta: shorts y animaciones que se vean profesionales. Elige solo lo que la escena pida; todo sale de 'app://ed/tf_kit.js'.
+- Instanciado, instanced(grupo, geometria, material, cantidad, (dummy, i, random, t) => {}): siempre que un objeto se repita muchas veces (árboles, postes, ventanas, piedras, público lejano).
+- Texturas PBR: en superficies que ocupan mucha pantalla o se ven de cerca (suelo, muros, madera, metal). polyhaven_add({ type textures, compose: true }) devuelve src; luego await pbr(src, { repeat: 8 }).
+- Reflejos planares, reflectiveFloor(grupo, { width, depth, strength }): solo piso mojado, agua, hielo o vitrina. Máximo uno: dibuja la escena dos veces.
+- Bloom emisivo, glow(color, intensidad): neones, faros, pantallas, ventanas de noche. No hagas brillar superficies grandes.
+- Luz volumétrica, lightBeam(grupo, { from, to, radius }): noche, niebla, faros, escenarios. Pocos haces y sutiles; de día casi nunca.
+- Corrección de color: ya viene en cada look. Ajusta con "grade": { "saturation", "contrast", "warmth", "vignette" } solo si el tono del guion lo pide.
+
+## Personajes, modelos y movimiento (se exige)
+- Personas y animales: SIEMPRE un modelo real y animado (sketchfab_search, mira sketchfab_preview, sketchfab_add con compose: true). Prohibido armarlos con cilindros, esferas o cajas. Su parte lleva type character.
+- Si no encuentras un modelo digno o falta el token de Sketchfab, díselo a la persona; no entregues un muñeco improvisado.
+- Vehículos y objetos protagonistas: también modelos reales cuando existan.
+- Declara cada personaje, vehículo y objeto grande con solid(grupo, { name }). El editor rechaza la escena si se atraviesan, flotan, se hunden o dan saltos.
+- Rutas: const ruta = track([[t, x, y, z], ...]); luego follow(grupo, ruta, t, { model, clip: 'walk', idle: 'idle', pace }). Mira model.clips para saber qué animaciones trae. Ajusta pace para que los pies no resbalen y forward si el modelo camina de lado o de espaldas.
+- Nada de movimientos bruscos, giros instantáneos ni poses T. Empieza y termina suave; las cámaras con smooth() y encuadre 9:16 que no corte cabezas.
+- Antes de terminar revisa con preview_frame el inicio, la mitad y el final de CADA cámara: anatomía, pies en el suelo, nada encimado, sujeto bien encuadrado y legible. Corrige lo que se vea mal.
+
 ## Plantilla que funciona (cópiala y adáptala)
 `;
 

@@ -8,13 +8,16 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { registerCamera } from './tf_fx.js';
+export * from './tf_fx.js';
 
-const BASE = { exposure: 1, bloom: .15, bloomRadius: .35, bloomThreshold: .9, horizon: '#c9d4df', zenith: '#3d6db5', fogNear: 45, fogFar: 180, sunColor: '#fff2dd', sunIntensity: 2.2, ambient: .35, hdri: null, hdriBackground: false };
+const BASE = { exposure: 1, bloom: .15, bloomRadius: .35, bloomThreshold: .9, horizon: '#c9d4df', zenith: '#3d6db5', fogNear: 45, fogFar: 180, sunColor: '#fff2dd', sunIntensity: 2.2, ambient: .35, hdri: null, hdriBackground: false, grade: { saturation: 1.06, contrast: 1.05, warmth: 0, vignette: .16 } };
 export const LOOKS = {
-  neutro: { bloom: 0 },
-  cine: { exposure: .95, bloom: .25, horizon: '#d9a27a', zenith: '#27406e', sunColor: '#ffd9a8' },
-  atardecer: { exposure: 1.05, bloom: .4, horizon: '#f29c5c', zenith: '#283c78', sunColor: '#ffb066', sunIntensity: 2.6 },
-  noche: { exposure: .9, bloom: .7, bloomThreshold: .7, horizon: '#1b2440', zenith: '#050814', sunColor: '#8fa8ff', sunIntensity: .8, ambient: .15, fogNear: 25, fogFar: 120 },
+  neutro: { bloom: 0, grade: null },
+  cine: { grade: { saturation: 1.04, contrast: 1.08, warmth: .03, vignette: .22 }, exposure: .95, bloom: .25, horizon: '#d9a27a', zenith: '#27406e', sunColor: '#ffd9a8' },
+  atardecer: { grade: { saturation: 1.1, contrast: 1.05, warmth: .05, vignette: .18 }, exposure: 1.05, bloom: .4, horizon: '#f29c5c', zenith: '#283c78', sunColor: '#ffb066', sunIntensity: 2.6 },
+  noche: { grade: { saturation: .95, contrast: 1.1, warmth: -.04, vignette: .28 }, exposure: .9, bloom: .7, bloomThreshold: .7, horizon: '#1b2440', zenith: '#050814', sunColor: '#8fa8ff', sunIntensity: .8, ambient: .15, fogNear: 25, fogFar: 120 },
   estudio: { bloom: .08, horizon: '#2a2d33', zenith: '#0e1014', fogNear: 30, fogFar: 90, ambient: .5 },
 };
 
@@ -59,6 +62,12 @@ export async function createStage({ fov = 50 } = {}) {
   composer.addPass(new RenderPass(scene, camera));
   if (look.bloom > 0) composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), look.bloom, look.bloomRadius, look.bloomThreshold));
   composer.addPass(new OutputPass());
+  if (look.grade) composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, saturation: { value: look.grade.saturation ?? 1 }, contrast: { value: look.grade.contrast ?? 1 }, warmth: { value: look.grade.warmth ?? 0 }, vignette: { value: look.grade.vignette ?? 0 } },
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'uniform sampler2D tDiffuse; uniform float saturation; uniform float contrast; uniform float warmth; uniform float vignette; varying vec2 u; void main(){ vec4 c = texture2D(tDiffuse, u); vec3 k = mix(vec3(dot(c.rgb, vec3(.2126, .7152, .0722))), c.rgb, saturation); k = (k - .5) * contrast + .5; k += vec3(warmth, 0., -warmth); k *= 1. - vignette * smoothstep(.35, .8, distance(u, vec2(.5))); gl_FragColor = vec4(k, c.a); }'
+  }));
+  registerCamera(camera);
 
   // Sky dome whose horizon is exactly the fog colour. Add it to the group of the sky part.
   const skyDome = () => new THREE.Mesh(new THREE.SphereGeometry(200, 32, 16), new THREE.ShaderMaterial({
@@ -85,7 +94,7 @@ export function contactShadow(vehicle, { x = 3.6, z = 2, y = .1, opacity = .65 }
   fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(.6, 'rgba(0,0,0,.6)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = fade; g.fillRect(0, 0, 128, 128);
   const m = new THREE.Mesh(new THREE.PlaneGeometry(x, z), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity, depthWrite: false }));
-  m.rotation.x = -Math.PI / 2; m.position.y = y; vehicle.add(m);
+  m.rotation.x = -Math.PI / 2; m.position.y = y; m.userData.tfIgnore = true; vehicle.add(m);
   return m;
 }
 
@@ -125,6 +134,15 @@ export async function loadModel(url, { size } = {}) {
   model.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   object.add(model);
   const mixer = gltf.animations.length ? new THREE.AnimationMixer(model) : null;
-  if (mixer) mixer.clipAction(gltf.animations[0]).play();
-  return { object, update: t => mixer?.setTime(Math.max(0, t)) };
+  const clips = gltf.animations.map(a => a.name);
+  let playing = null;
+  // clip = name (or part of the name) of the animation; default: the first one
+  const update = (t, clip) => {
+    if (!mixer) return;
+    const next = (clip && gltf.animations.find(a => a.name.toLowerCase().includes(clip.toLowerCase()))) || gltf.animations[0];
+    if (next !== playing) { mixer.stopAllAction(); mixer.clipAction(next).play(); playing = next; }
+    mixer.setTime(Math.max(0, t));
+  };
+  update(0);
+  return { object, clips, update };
 }

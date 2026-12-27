@@ -17,7 +17,7 @@
 </head><body><div id="stage"></div>
 <script type="module">
 import * as THREE from 'three';
-import { createStage, mat, mesh, contactShadow, particles, smooth } from 'app://ed/tf_kit.js';
+import { createStage, mat, mesh, contactShadow, particles, smooth, instanced, solid } from 'app://ed/tf_kit.js';
 
 // ---- shared by all parts: renderer, IBL, fog, sun and post-processing ----
 const stage = await createStage();
@@ -55,19 +55,17 @@ function shoot(fov, now, position, target) {
 
 // <parte:vegetacion>
 {
-  const g = newGroup(), trees = [];
-  for (let i = 0; i < 26; i++) {
-    const tree = new THREE.Group(), side = i % 2 ? 1 : -1;
-    tree.position.set(-30 + i * 2.4, 0, side * (side < 0 ? 5 + (i % 5) * 1.3 : 9 + (i % 3) * 2));
-    mesh(tree, new THREE.CylinderGeometry(.16, .22, 1.2), mat(0x6b4a2f), 0, .6, 0);
-    mesh(tree, new THREE.ConeGeometry(.9, 2.2, 9), mat(i % 3 ? 0x2f6b3a : 0x3f7f3f), 0, 2.2, 0);
-    g.add(tree); trees.push(tree);
-  }
-  TF.part('vegetacion', g, t => trees.forEach((tree, i) => {
-    const k = Math.min(1, Math.max(0, (t - i * .03) * 2.5));
-    tree.scale.setScalar(.001 + k * (1 + (i % 4) * .12));
-    tree.rotation.z = Math.sin(t * 1.3 + i) * .025;
-  }));
+  const g = newGroup();
+  // repeated objects are instanced: one draw call for all of them
+  const place = height => (o, i, random, t) => {
+    const side = i % 2 ? 1 : -1, grow = Math.min(1, Math.max(0, (t - i * .03) * 2.5));
+    const size = .001 + grow * (1 + random(1) * .4);
+    o.position.set(-30 + i * 2.4, height * size, side * (side < 0 ? 5 + random(2) * 6 : 9 + random(3) * 4));
+    o.scale.setScalar(size); o.rotation.z = Math.sin(t * 1.3 + i) * .025;
+  };
+  const trunks = instanced(g, new THREE.CylinderGeometry(.16, .22, 1.2), mat(0x6b4a2f), 26, place(.6));
+  const crowns = instanced(g, new THREE.ConeGeometry(.9, 2.2, 9), mat(0x35733d), 26, place(2.2));
+  TF.part('vegetacion', g, t => { trunks.update(t); crowns.update(t); });
 }
 // </parte:vegetacion>
 
@@ -90,6 +88,7 @@ function shoot(fov, now, position, target) {
   const g = newGroup(), car = new THREE.Group(), wheels = [];
   g.add(car);
   contactShadow(car, { x: 3.8, z: 2.1 });
+  solid(car, { name: 'coche' });
   mesh(car, new THREE.BoxGeometry(3, .7, 1.5), mat(0xd9342b, { metalness: .6, roughness: .25, envMapIntensity: 1 }), 0, .8, 0);
   mesh(car, new THREE.BoxGeometry(1.6, .65, 1.36), mat(0x1b2634, { metalness: .9, roughness: .1, envMapIntensity: 1 }), -.2, 1.45, 0);
   for (const x of [-1, 1]) for (const z of [-.8, .8]) {
