@@ -46,7 +46,7 @@ Orden de partes[] = orden de las pistas, de abajo hacia arriba. Cada cámara es 
 - Como las tiras se mueven y recortan, no des por hecho que otra parte está visible.
 - El cielo debe ser geometría dentro de su grupo (una cúpula), no scene.background, para poder ocultarlo.
 - Las luces compartidas van fuera de las partes. Recursos propios: rutas relativas dentro de la carpeta abierta.
-- Canvas al tamaño de la ventana (innerWidth/innerHeight); el formato habitual es vertical 9:16, encuadra para eso.
+- Canvas al tamaño de la ventana (innerWidth/innerHeight); encuadra para el formato del proyecto (9:16, 16:9, 1:1, 4:5 o 4:3; por defecto 9:16).
 - Texto opcional: un elemento .badge (título) y .subtitle-text (subtítulo) en el HTML; el editor los dibuja encima.
 
 ## Calidad: tú decides qué técnica usar en cada escena

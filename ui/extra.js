@@ -162,7 +162,7 @@ $('#skremove').onclick = async () => { skSaved = (await api.sketchfab({ op: 'rem
 
 const need = (cond, message) => { if (!cond) throw new Error(message); };
 const clipById = id => { const c = clips.find(c => c.id === id); need(c, 'No clip with id ' + id); return c; };
-const snapshot = () => ({ folder: proj?.folder || null, project: projectFile, duration: total(), videoLayers: vlanes, audioTracks: lanes, clips: clips.map(c => ({ ...c, duration: c.dur, layer: c.lane })) });
+const snapshot = () => ({ folder: proj?.folder || null, project: projectFile, format: proj?.format || null, duration: total(), videoLayers: vlanes, audioTracks: lanes, clips: clips.map(c => ({ ...c, duration: c.dur, layer: c.lane })) });
 const EDITABLE = ['start', 'in', 'speed', 'volume', 'zoom', 'x', 'y', 'opacity', 'brightness', 'contrast', 'saturation', 'fadeIn', 'fadeOut', 'title', 'subtitle', 'showText', 'hidden', 'text', 'size', 'color', 'font', 'bg', 'bgColor', 'bold'];
 function toLane(c, layer) {
   need(Number.isInteger(layer) && layer >= 0 && layer < 20, 'layer must be 0-19');

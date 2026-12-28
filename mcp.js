@@ -4,7 +4,9 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const T = (name, description, props = {}, required = []) => ({ name, description, inputSchema: { type: 'object', properties: props, required } });
 const s = { type: 'string' }, n = { type: 'number' }, i = { type: 'integer' }, b = { type: 'boolean' };
 const guide = require('./guia');
+const guiaShorts = () => fs.readFileSync(path.join(__dirname, 'skills', 'guia_maestra_shorts.md'), 'utf8');
 const TOOLS = [
+  T('guia_maestra_shorts', 'CALL THIS FIRST when the person asks for a Short, Reel, TikTok or video prompts about a topic. Returns the questionnaire, the rules, the aspect ratios (9:16, 16:9, 1:1, 4:5, 4:3) and the delivery format. Ask the questionnaire and wait for the answer before creating anything.'),
   T('guia_de_escena', 'CALL THIS FIRST before writing any scene from a script (guion). Returns the rules, the parts format and a working template.'),
   T('crear_escena', 'Create a 3D scene split in timeline strips (sky/terrain, road, vegetation, decoration, car/effects, camera cuts) and place it on the timeline. It is validated by rendering it; if it breaks a rule nothing is saved and the exact error is returned. Read guia_de_escena first. carpeta must be the folder already open (open_folder).', { carpeta: s, nombre: s, codigo: { type: 'string', description: 'Complete HTML of the scene' }, partes: { type: 'array', description: 'Parts in bottom-to-top order; they replace the tf-parts block of the code', items: { type: 'object', properties: { id: s, name: s, type: { type: 'string', description: 'sky, road, vegetation, decor, car, character, effects, camera or other' }, start: n, duration: n }, required: ['id', 'start', 'duration'] } }, duracion: { type: 'number', description: 'Scene length in seconds' }, inicio: { type: 'number', description: 'Timeline position; default: after the last clip' }, reemplazar: b }, ['carpeta', 'nombre', 'codigo']),
   T('modificar_parte', 'Change one part of an existing parts scene without resending the whole file: its code (the lines between // <parte:ID> and // </parte:ID>), name, start or duration. Validated the same way as crear_escena.', { nombre: { type: 'string', description: 'Scene file name' }, parte: { type: 'string', description: 'Part id' }, codigo: { type: 'string', description: 'New JavaScript for this part only' }, titulo: s, inicio: { type: 'number', description: 'Start inside the scene, seconds' }, duracion: n }, ['nombre', 'parte']),
@@ -44,6 +46,9 @@ TOOLS.push(
   T('escribir_archivo', 'Write a text file (helper script, JSON data, guion...) in an allowed folder. For scenes prefer crear_escena, which validates them.', { ruta: s, contenido: s, reemplazar: b }, ['ruta', 'contenido']),
 );
 
+// Downloads are opt-in: the scene is built with code unless the person asks for assets
+for (const t of TOOLS) if (/^(sketchfab|polyhaven)_/.test(t.name)) t.description = 'ONLY when the person explicitly asks for downloaded assets (models, textures, HDRI); otherwise build everything with code. ' + t.description;
+
 module.exports = ({ app, ipcMain, workspace }) => {
   const cfgFile = () => path.join(app.getPath('userData'), 'mcp.json');
   let server = null, target = null, next = 1, cfg;
@@ -75,11 +80,12 @@ module.exports = ({ app, ipcMain, workspace }) => {
   ipcMain.on('mcp-result', (_, m) => { waiting.get(m.id)?.(m); waiting.delete(m.id); });
 
   async function answer({ method, params }) {
-    if (method === 'initialize') return { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'threeframe-editor', version: '1.1.0' }, instructions: 'This server handles projects and files itself (listar_proyectos, crear_proyecto, leer_archivo, escribir_archivo), inside safe folders. To turn a script (guion) into video: crear_proyecto or open_folder, then guia_de_escena, then crear_escena. Adjust with modificar_parte and update_clip, and check with preview_frame.' };
+    if (method === 'initialize') return { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'threeframe-editor', version: '1.1.0' }, instructions: 'This server handles projects and files itself (listar_proyectos, crear_proyecto, leer_archivo, escribir_archivo), inside safe folders. To turn a script (guion) into video: crear_proyecto or open_folder, then guia_de_escena, then crear_escena. For a Short or video prompts about a topic, call guia_maestra_shorts first. Adjust with modificar_parte and update_clip, and check with preview_frame. Build everything with code: use Sketchfab or Poly Haven only when the person explicitly asks for models, textures, HDRI or assets.' };
     if (method === 'ping') return {};
     if (method === 'tools/list') return { tools: TOOLS };
     if (method === 'tools/call') {
       if (params.name === 'guia_de_escena') return { content: [{ type: 'text', text: guide() }] };
+      if (params.name === 'guia_maestra_shorts') return { content: [{ type: 'text', text: guiaShorts() }] };
       let args = params.arguments || {}, name = params.name;
       try {
         if (Object.hasOwn(workspace.tools, name)) {
