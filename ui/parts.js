@@ -374,6 +374,7 @@ actions.modificar_parte = ({ nombre, parte, codigo, titulo, inicio, duracion }) 
   const data = readParts(html), p = data.parts.find(p => p.id === parte);
   need(p, 'No part "' + parte + '". Parts of ' + file + ': ' + data.parts.map(p => p.id).join(', '));
   need(codigo !== undefined || titulo !== undefined || inicio !== undefined || duracion !== undefined, 'Give codigo, titulo, inicio or duracion');
+  need(codigo === undefined || !html.includes('id="tf-lite"'), file + ' was made with Lite mode, so its parts have no code. Change it with editar_video, or create a new scene with crear_escena.');
   if (codigo !== undefined) {
     const [a, b] = markers(parte), i = html.indexOf(a), j = html.indexOf(b);
     need(i >= 0 && j > i, 'The markers of part "' + parte + '" are missing in ' + file);

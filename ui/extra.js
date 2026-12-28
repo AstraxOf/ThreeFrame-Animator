@@ -220,7 +220,7 @@ const actions = {
     return { ok: true, removed };
   },
   async preview_frame({ time }) {
-    for (let i = 0; pending.size && i < 60; i++) await new Promise(r => setTimeout(r, 100));
+    for (let i = 0; pending.size && i < 450; i++) await new Promise(r => setTimeout(r, 100));
     pause(); t = Math.max(0, time); await prepareScenes(now()); await seekVideos(now()); seek(t);
     const c = Object.assign(document.createElement('canvas'), { width: Math.round(screen.width * 640 / Math.max(screen.width, screen.height)), height: Math.round(screen.height * 640 / Math.max(screen.width, screen.height)) });
     c.getContext('2d').drawImage(screen, 0, 0, c.width, c.height);

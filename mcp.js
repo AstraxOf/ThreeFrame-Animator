@@ -64,7 +64,7 @@ module.exports = ({ app, ipcMain, workspace }) => {
     const slash = x => x.replace(/\\/g, '/'), bridge = slash(path.join(__dirname, 'mcp-bridge.js'));
     const { port, token } = config(), url = `http://127.0.0.1:${port}/mcp`;
     return {
-      on: !!server, url, tools: TOOLS.map(({ name, description }) => ({ name, description })),
+      on: !!server, url, lite: !!config().lite, tools: (config().lite ? lite.tools : TOOLS).map(({ name, description }) => ({ name, description })),
       codeStdio: `claude mcp add threeframe -- node "${bridge}"`,
       entry: JSON.stringify({ name: 'threeframe', port: 8095, command: [slash(node), bridge] }, null, 2),
       code: `claude mcp add --transport http threeframe ${url} --header "Authorization: Bearer ${token}"`,
@@ -77,13 +77,23 @@ module.exports = ({ app, ipcMain, workspace }) => {
     waiting.set(id, resolve);
     target.send('mcp-call', { id, name, args });
   });
+  // Lite mode (Settings): short tool list and instructions for small local models
+  const lite = require('./lite')({ workspace, run, fullTools: TOOLS, fullGuides: { guia_de_escena: guide, guia_maestra_shorts: guiaShorts } });
+  const setLite = on => {
+    config();
+    try { cfg = { ...cfg, ...JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) }; } catch {}
+    cfg.lite = !!on;
+    fs.writeFileSync(cfgFile(), JSON.stringify(cfg));
+    return info();
+  };
   ipcMain.on('mcp-result', (_, m) => { waiting.get(m.id)?.(m); waiting.delete(m.id); });
 
   async function answer({ method, params }) {
-    if (method === 'initialize') return { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'threeframe-editor', version: '1.1.0' }, instructions: 'This server handles projects and files itself (listar_proyectos, crear_proyecto, leer_archivo, escribir_archivo), inside safe folders. To turn a script (guion) into video: crear_proyecto or open_folder, then guia_de_escena, then crear_escena. For a Short or video prompts about a topic, call guia_maestra_shorts first. Adjust with modificar_parte and update_clip, and check with preview_frame. Build everything with code: use Sketchfab or Poly Haven only when the person explicitly asks for models, textures, HDRI or assets.' };
+    if (method === 'initialize') return { protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'threeframe-editor', version: '1.1.0' }, instructions: config().lite ? lite.instructions : 'This server handles projects and files itself (listar_proyectos, crear_proyecto, leer_archivo, escribir_archivo), inside safe folders. To turn a script (guion) into video: crear_proyecto or open_folder, then guia_de_escena, then crear_escena. For a Short or video prompts about a topic, call guia_maestra_shorts first. Adjust with modificar_parte and update_clip, and check with preview_frame. Build everything with code: use Sketchfab or Poly Haven only when the person explicitly asks for models, textures, HDRI or assets.' };
     if (method === 'ping') return {};
-    if (method === 'tools/list') return { tools: TOOLS };
+    if (method === 'tools/list') return { tools: config().lite ? lite.tools : TOOLS };
     if (method === 'tools/call') {
+      if (config().lite) return lite.call(params.name, params.arguments);
       if (params.name === 'guia_de_escena') return { content: [{ type: 'text', text: guide() }] };
       if (params.name === 'guia_maestra_shorts') return { content: [{ type: 'text', text: guiaShorts() }] };
       let args = params.arguments || {}, name = params.name;
@@ -127,6 +137,7 @@ module.exports = ({ app, ipcMain, workspace }) => {
     return info();
   }
   ipcMain.handle('mcpInfo', () => info());
+  ipcMain.handle('mcpLite', (_, on) => setLite(on));
   ipcMain.handle('mcpToggle', (e, on) => toggle(e.sender, on));
   return { toggle };
 };

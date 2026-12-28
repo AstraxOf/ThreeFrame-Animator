@@ -56,6 +56,13 @@ $('#setbtn').onclick = async () => {
 };
 $('#setclose').onclick = () => setdlg.close();
 
+// ----- Lite mode for small local models -----
+Object.assign(L.en, { aiTitle: 'AI connector (MCP)', liteLabel: 'Lite mode', liteHelp: 'For small local models.' });
+Object.assign(L.es, { aiTitle: 'Conector de IA (MCP)', liteLabel: 'Modo Lite', liteHelp: 'Para modelos locales pequeños.' });
+$('#setsk').insertAdjacentHTML('afterend', '<h3 data-i18n="aiTitle"></h3><div class="form"><label><span data-i18n="liteLabel"></span><input type="checkbox" id="lite" style="justify-self:start"></label></div><small data-i18n="liteHelp"></small>');
+$('#lite').onchange = async e => { e.target.checked = (await api.mcpLite(e.target.checked)).lite; };
+$('#setbtn').addEventListener('click', async () => { $('#lite').checked = (await api.mcpInfo()).lite; });
+
 // ----- timeline navigation -----
 const MIN_PX = 2, MAX_PX = 400;
 const view = $('#tl');
