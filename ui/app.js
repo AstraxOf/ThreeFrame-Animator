@@ -121,6 +121,7 @@ function drag(move, up) {
 }
 // Ruler: scrub. Empty track area: click moves the playhead, dragging draws a selection box
 $('#inner').onpointerdown = e => {
+  if (e.button) return;
   pause();
   if (e.target.closest('#ruler')) { seek(timeAt(e)); return drag(ev => seek(timeAt(ev))); }
   const keep = e.ctrlKey || e.shiftKey ? picked() : [], box = document.createElement('div');
@@ -157,7 +158,12 @@ function text(str, y, size, W) {
   g.fillStyle = '#f8fafc';
   lines.forEach((l, i) => g.fillText(l, W / 2, top + size * .3 + lh * (i + .5)));
 }
-function seek(v) { t = v; $('#head').style.left = t * px + 'px'; draw(); }
+function seek(v) { t = v; $('#head').style.left = t * px + 'px'; markNow(); draw(); }
+// lights up the clips the playhead is on, audios included
+function markNow() {
+  const now = new Set(clips.filter(c => t >= c.start && t < end(c)).map(c => c.id));
+  document.querySelectorAll('.clip').forEach(n => n.classList.toggle('now', now.has(n.dataset.id)));
+}
 
 // ---------- Playback ----------
 function play() {
@@ -385,6 +391,7 @@ function timeline() {
     $(`#${c.track} .track[data-lane="${c.lane}"]`).append(e);
   }
   $('#head').style.left = t * px + 'px';
+  markNow();
 }
 function heads() {
   const gap = () => Object.assign(document.createElement('div'), { className: 'gap' });
@@ -410,6 +417,7 @@ function heads() {
 }
 function grab(ev, c) {
   ev.stopPropagation();
+  if (ev.button) return;   // right click opens the menu and keeps the selection
   if (tool === 'cut') return split(c, timeAt(ev));
   pause();
   const now_ = picked();
@@ -678,6 +686,7 @@ $('#cancel').onclick = () => stop = true;
 addEventListener('keydown', e => {
   if (exporting || document.querySelector('dialog[open]') || e.target.matches('textarea,input:not([type=range]):not([type=checkbox])')) return;
   const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k !== 'z' && k !== 'a') return;   // Ctrl+C / V / X / D / S are handled elsewhere
   if (k === ' ') { e.preventDefault(); playing ? pause() : play(); }
   else if (k === 'z' && e.ctrlKey) undo();
   else if (k === 'a' && e.ctrlKey) { e.preventDefault(); select([...clips]); }

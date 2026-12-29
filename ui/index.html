@@ -43,14 +43,15 @@ textarea{resize:vertical;border:0}progress{width:100%;accent-color:var(--acc)}#m
 #inner{position:relative;min-width:100%;height:100%;min-height:154px}
 #ruler{position:sticky;top:0;z-index:3;height:26px;background:var(--panel);border-bottom:1px solid var(--line)}
 #ruler span{position:absolute;top:6px;height:20px;border-left:1px solid #4a4a55;padding-left:4px;color:var(--mute);font-size:10px;font-variant-numeric:tabular-nums}
-.track{position:relative;height:62px;margin-top:6px;background:#1c1c21}#a{height:52px}
+.track{position:relative;height:62px;margin-top:6px;background:#1c1c21}
 .clip{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--video) repeat-x left bottom/auto 44px;border:2px solid transparent;overflow:hidden;cursor:grab;white-space:nowrap}
 .clip b{position:absolute;left:10px;right:6px;top:0;font-weight:400;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis}
 #a .clip{background:var(--audio)}.clip.sel{border-color:#fff}
 .clip canvas{position:absolute;left:0;bottom:0;width:100%;height:32px;pointer-events:none}
 .clip i{position:absolute;top:0;bottom:0;width:7px;cursor:ew-resize}.clip i.l{left:0}.clip i.r{right:0}.clip.sel i{background:#fff}
 .cutting .clip,.cutting .clip i{cursor:crosshair}
-#head{position:absolute;top:0;bottom:0;width:1px;background:#fff;z-index:4;pointer-events:none}
+#head{position:absolute;top:0;bottom:0;width:1px;background:#fff;box-shadow:0 0 3px 1px #000a;z-index:4;pointer-events:none}
+.clip.now{filter:brightness(1.35)}.clip.now:not(.sel){border-color:var(--acc)}
 #head::before{content:"";position:sticky;display:block;top:0;margin-left:-5px;width:11px;height:13px;background:#fff;border-radius:2px 2px 6px 6px}
 #frames{position:fixed;left:-3000px;top:0;width:540px;height:960px;overflow:hidden;pointer-events:none}#frames iframe{position:absolute;left:0;top:0;width:540px;height:960px;border:0}
 [hidden]{display:none!important}
@@ -185,5 +186,5 @@ footer{flex:none;text-align:center;padding:4px;font-size:11px;color:var(--mute);
 <script src="extra.js"></script>
 <script src="parts.js"></script>
 <script src="start.js"></script><script src="draft.js"></script><script src="subtitles.js"></script><script src="pro.js"></script>
-<script src="transitions.js"></script><script src="cursors.js"></script>
+<script src="transitions.js"></script><script src="clipboard.js"></script><script src="cursors.js"></script>
 </body></html>
